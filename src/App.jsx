@@ -15,6 +15,7 @@ import GeneticStepper from "./components/genetic/GeneticStepper";
 import GeneticForm from "./components/genetic/GeneticForm";
 import FatherCamel from "./components/camel/FatherCamel";
 import Dashboard from "./components/Dashboard";
+import GeneticPrint from "./components/genetic/GeneticPrint";
 
 
 
@@ -126,6 +127,12 @@ function App() {
       <Route path="/FatherCamel" element={
         <ProtectedRoute>
           <FatherCamel />
+        </ProtectedRoute>
+        
+        } />
+      <Route path="/GeneticPrint" element={
+        <ProtectedRoute>
+          <GeneticPrint />
         </ProtectedRoute>
         
         } />

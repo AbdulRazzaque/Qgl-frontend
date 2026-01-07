@@ -30,10 +30,10 @@ import dayjs from "dayjs";
 import GeneticBarcode from "../barcode/GeneticBarcode";
 import { useGetFatherCamels } from "../camel/useCamel";
 import { toast } from "react-toastify";
-import { useCreateGeneticRecord,useUpdateGeneticRecord } from "./useGenetic";
+import { useCreateGeneticRecord, useUpdateGeneticRecord } from "./useGenetic";
 import { useNavigate } from "react-router-dom";
 import CircularProgress from "@mui/material/CircularProgress";
-
+import PrintIcon from "@mui/icons-material/Print";
 
 function makeEmptyPerson() {
   return {
@@ -61,8 +61,8 @@ function makeEmptyRecord() {
 export default function GeneticForm({ data }) {
   // Determine mode
   const mode = data && data.mode === 'update' ? 'update' : 'create';
-console.log(data?.receiptId,'data customer')
-console.log(data,'data')
+  console.log(data?.receiptId, 'data customer')
+  console.log(data, 'data')
   const [customer, setCustomer] = useState({
     name: "",
     tel: "",
@@ -72,47 +72,78 @@ console.log(data,'data')
   });
 
   const [animals, setAnimals] = useState([makeEmptyRecord()]);
- 
+
   const navigate = useNavigate();
-useEffect(() => {
-  if (mode === "update" && data?.receiptId) {
-    // UPDATE MODE (GeneticRecord + populated Receipt)
-    setCustomer({
-      name: data.receiptId.name || "",
-      tel: data.receiptId.telephone || "",
-      submissionDate: data.receiptId.microchip || "",
-      sampleType: data.sampleType || "Blood",
-      processing: data.processing || "Normal",
-    });
+  useEffect(() => {
+    if (mode === "update" && data?.receiptId) {
+      // UPDATE MODE (GeneticRecord + populated Receipt)
+      setCustomer({
+        name: data.receiptId.name || "",
+        tel: data.receiptId.telephone || "",
+        submissionDate: data.receiptId.microchip || "",
+        sampleType: data.sampleType || "Blood",
+        processing: data.processing || "Normal",
+      });
 
-    // Ensure each animal has a unique uid
-    let usedUids = new Set();
-    const animalsWithUid = (Array.isArray(data.animals) && data.animals.length > 0
-      ? data.animals
-      : [makeEmptyRecord()]
-    ).map(animal => {
-      let uid = animal.uid && !usedUids.has(animal.uid) ? animal.uid : uuidv4();
-      usedUids.add(uid);
-      return { ...animal, uid };
-    });
-    setAnimals(animalsWithUid);
-  } else if (data) {
-    // CREATE MODE (Receipt selected from stepper)
-    setCustomer({
-      name: data.name || "",
-      tel: data.telephone || "",
-      submissionDate: data.microchip || "",
-      sampleType: "Blood",
-      processing: "Normal",
-    });
+      // Ensure each animal has a unique uid
+      let usedUids = new Set();
+      const animalsWithUid = (Array.isArray(data.animals) && data.animals.length > 0
+        ? data.animals
+        : [makeEmptyRecord()]
+      ).map(animal => {
+        let uid = animal.uid && !usedUids.has(animal.uid) ? animal.uid : uuidv4();
+        usedUids.add(uid);
+        return { ...animal, uid };
+      });
+      setAnimals(animalsWithUid);
+    } else if (data) {
+      // CREATE MODE (Receipt selected from stepper)
+      setCustomer({
+        name: data.name || "",
+        tel: data.telephone || "",
+        submissionDate: data.microchip || "",
+        sampleType: "Blood",
+        processing: "Normal",
+      });
 
-    setAnimals([makeEmptyRecord()]);
-  }
-}, [data, mode]);
+      setAnimals([makeEmptyRecord()]);
+    }
+  }, [data, mode]);
   // --- customer handlers
 
 
   // --- animal handlers (section is 'camel' | 'father' | 'mother')
+  const EMPTY_PERSON = {
+    name: "",
+    id: "",
+    labNo: "",
+    owner: "",
+    breed: "",
+    age: "",
+    sex: "",
+  };
+
+  const mapCamelToPerson = (camel) => ({
+    name: camel.camelName || "",
+    id: camel.microChipId || "",
+    labNo: camel.labNO || "",
+    owner: camel.ownerName || "",
+    breed: camel.breed || "",
+    age: "",
+    sex: "",
+  });
+
+  function updateAnimalSection(uid, section, data) {
+    setAnimals((prev) =>
+      prev.map((rec) =>
+        rec.uid === uid
+          ? { ...rec, [section]: { ...rec[section], ...data } }
+          : rec
+      )
+    );
+  }
+
+
   function updateAnimal(uid, section, field, value) {
     setAnimals((prev) =>
       prev.map((rec) => {
@@ -132,12 +163,12 @@ useEffect(() => {
       return prev.filter((r) => r.uid !== uid);
     });
   }
-const { mutateAsync: createRecord, isLoading:isCreating } = useCreateGeneticRecord();
-const { mutateAsync: updateRecord, isLoading:isUpdating } = useUpdateGeneticRecord();
+  const { mutateAsync: createRecord, isLoading: isCreating } = useCreateGeneticRecord();
+  const { mutateAsync: updateRecord, isLoading: isUpdating } = useUpdateGeneticRecord();
 
 
   const [openDialog, setOpenDialog] = useState(false);
-  const [pendingSubmit, setPendingSubmit] = useState(null);
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -148,7 +179,7 @@ const { mutateAsync: updateRecord, isLoading:isUpdating } = useUpdateGeneticReco
     }
 
     if (mode === "update") {
-      setPendingSubmit({});
+
       setOpenDialog(true);
       return;
     }
@@ -167,7 +198,7 @@ const { mutateAsync: updateRecord, isLoading:isUpdating } = useUpdateGeneticReco
         processing: customer.processing,
       };
       await createRecord(payload);
-      navigate("/Genetic");
+      // navigate("/Genetic");
     } catch (error) {
       toast.error(
         error?.response?.data?.message || "Operation failed"
@@ -177,7 +208,7 @@ const { mutateAsync: updateRecord, isLoading:isUpdating } = useUpdateGeneticReco
 
   const handleDialogClose = () => {
     setOpenDialog(false);
-    setPendingSubmit(null);
+
   };
 
   const handleDialogConfirm = async () => {
@@ -198,25 +229,29 @@ const { mutateAsync: updateRecord, isLoading:isUpdating } = useUpdateGeneticReco
         error?.response?.data?.message || "Operation failed"
       );
     }
-    setPendingSubmit(null);
+
   };
-
-
   const handleCamelSelect = (uid, section) => (event, newValue) => {
-    if (newValue) {
-      updateAnimal(uid, section, "name", newValue.camelName || "");
-      updateAnimal(uid, section, "id", newValue.microChipId || "");
-      updateAnimal(uid, section, "labNo", newValue.labNO || "");
-      updateAnimal(uid, section, "owner", newValue.ownerName || "");
-      updateAnimal(uid, section, "breed", newValue.breed || "");
-    } else {
-      updateAnimal(uid, section, "name", "");
-      updateAnimal(uid, section, "id", "");
-      updateAnimal(uid, section, "labNo", "");
-      updateAnimal(uid, section, "owner", "");
-      updateAnimal(uid, section, "breed", "");
+
+    // ❌ Cleared (cross button)
+    if (!newValue) {
+      updateAnimalSection(uid, section, EMPTY_PERSON);
+      return;
     }
+
+    // 🧠 Selected from list
+    if (typeof newValue === "object") {
+      updateAnimalSection(uid, section, mapCamelToPerson(newValue));
+      return;
+    }
+
+    // ✍️ Manual input (freeSolo)
+    updateAnimalSection(uid, section, {
+      ...EMPTY_PERSON,
+      name: newValue,
+    });
   };
+
 
   const {
     data: fatherCamelData,
@@ -228,25 +263,35 @@ const { mutateAsync: updateRecord, isLoading:isUpdating } = useUpdateGeneticReco
   const fatherOptions = fatherCamelData?.data || [];
 
   const mapBarcodeData = (data) => {
-      if (!data) return null;
+    if (!data) return null;
 
-  // UPDATE MODE (genetic record)
-  if (data.receiptId) {
-    return {
-      name: data.receiptId.name || "",
-      membership:data.receiptId.membership ||  "",        // not available in genetic record
-      doc: data.receiptId.doc || "",
-      amount: data.receiptId.amount || "",
-      date: data.receiptId.date || "",
-      telephone: data.receiptId.telephone || "",
-      microchip: data.receiptId.microchip || "",
-      userName: data.receiptId.userName || "",
-    };
+    // UPDATE MODE (genetic record)
+    if (data.receiptId) {
+      return {
+        name: data.receiptId.name || "",
+        membership: data.receiptId.membership || "",        // not available in genetic record
+        doc: data.receiptId.doc || "",
+        amount: data.receiptId.amount || "",
+        date: data.receiptId.date || "",
+        telephone: data.receiptId.telephone || "",
+        microchip: data.receiptId.microchip || "",
+        userName: data.receiptId.userName || "",
+      };
+    }
+
+    // CREATE MODE (receipt)
+    return data;
   }
 
-  // CREATE MODE (receipt)
-  return data;
-  }
+  const handlePrintNavigate = () => {
+  navigate("/GeneticPrint", {
+    state: {
+      customer,
+      animals,
+      receipt: data,
+    },
+  });
+};
 
   return (
     <div className="gen-container py-4">
@@ -285,7 +330,7 @@ const { mutateAsync: updateRecord, isLoading:isUpdating } = useUpdateGeneticReco
                 Receipt: <span className="gen-meta-strong">{data.doc || data?.receiptId?.doc || "N/A"}</span>
               </div>
               <div>
-                Amount: <span className="gen-meta-strong">{ data.amount || data?.receiptId?.amount || "N/A"} QAR</span>
+                Amount: <span className="gen-meta-strong">{data.amount || data?.receiptId?.amount || "N/A"} QAR</span>
               </div>
             </div>
           </header>
@@ -403,7 +448,7 @@ const { mutateAsync: updateRecord, isLoading:isUpdating } = useUpdateGeneticReco
 
             <div className="col-lg-4 d-flex align-items-start justify-content-center">
               <div className="barcode-wrapper">
-                 {data && <GeneticBarcode data={mapBarcodeData(data)} />}
+                {data && <GeneticBarcode data={mapBarcodeData(data)} />}
               </div>
             </div>
           </section>
@@ -485,24 +530,35 @@ const { mutateAsync: updateRecord, isLoading:isUpdating } = useUpdateGeneticReco
                           <div className="mb-2">
 
                             <Autocomplete
+                              freeSolo
                               disablePortal
                               options={fatherOptions}
                               loading={fatherCamelLoading}
                               error={fatherCamelError}
-                              getOptionLabel={(option) => `${option.camelName} - ${option.microChipId}` || ""}
+                              getOptionLabel={(option) =>
+                                typeof option === "string"
+                                  ? option
+                                  : `${option.camelName} - ${option.microChipId}`
+                              }
                               value={
                                 fatherOptions.find(
                                   (c) => c.camelName === rec[col.key].name
-                                ) || null
+                                ) || rec[col.key].name || null
                               }
-                              
                               onChange={handleCamelSelect(rec.uid, col.key)}
+                              onInputChange={(event, value, reason) => {
+                                if (reason === "input") {
+                                  updateAnimalSection(rec.uid, col.key, {
+                                    ...EMPTY_PERSON,
+                                    name: value,
+                                  });
+                                }
+                              }}
                               fullWidth
                               renderInput={(params) => (
                                 <TextField {...params} label="Search Camel Name" required />
                               )}
                             />
-
                           </div>
 
                           <div className="mb-2">
@@ -658,24 +714,44 @@ const { mutateAsync: updateRecord, isLoading:isUpdating } = useUpdateGeneticReco
               Note: Required fields are marked.
             </small>
             <div>
-<Button
-  variant="contained"
-  type="submit"
-  color="success"
-disabled={
-  isCreating ||
-  isUpdating ||
-  !animals ||
-  animals.length === 0
-}
-  startIcon={
-    (isCreating || isUpdating) && (
-      <CircularProgress size={18} color="inherit" />
-    )
-  }
->
-  {mode === "update" ? "Update" : "Submit"}
-</Button>
+              {/* <Button className="mx-3"
+                variant="contained"
+                type="submit"
+                color="success"
+                disabled={
+                  isCreating ||
+                  isUpdating ||
+                  !animals ||
+                  animals.length === 0
+                }
+                startIcon={
+                  (isCreating || isUpdating) && (
+                    <CircularProgress size={18} color="inherit" />
+                  )
+                }
+              >
+                {mode === "update" ? "Update" : "Submit"}
+              </Button> */}
+              <Button
+                endIcon={<PrintIcon />}
+                variant="contained"
+                type="print"
+                color="primary"
+                onClick={handlePrintNavigate}
+                disabled={
+                  isCreating ||
+                  isUpdating ||
+                  !animals ||
+                  animals.length === 0
+                }
+                startIcon={
+                  (isCreating || isUpdating) && (
+                    <CircularProgress size={18} color="inherit" />
+                  )
+                }
+              >
+                Print
+              </Button>
             </div>
           </footer>
         </div>

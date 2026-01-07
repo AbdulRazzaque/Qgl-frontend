@@ -132,7 +132,7 @@ const FatherCamel = () => {
 
         {/* Upload */}
         <div className="custom-file" style={{ marginBottom: 16 }}>
-          {/* <input
+          <input
             ref={fileInputRef}
             onChange={upload}
             accept=".xlsx,.xls,.csv"
@@ -140,14 +140,14 @@ const FatherCamel = () => {
             type="file"
             className="custom-file-input d-none"
             disabled={loadingBulk}
-          /> */}
-          {/* <label
+          />
+          <label
             className="custom-file-label"
             htmlFor="contained-button-file"
             style={{ cursor: "pointer" }}
           >
             {loadingBulk ? "Uploading..." : "Choose file"}
-          </label> */}
+          </label>
         </div>
 
         {/* DataGrid */}

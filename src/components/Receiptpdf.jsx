@@ -6,6 +6,7 @@ import GENETICCENTER from '../images/GENETIC CENTER.png'
 import FOOTER from '../images/FOOTER.png'
 import COMMITTEELOGO from '../images/COMMITTEE LOGO.jpg'
 import { useLocation } from 'react-router-dom'
+import { setPrintSize } from './printUtils';
 const Receiptpdf = () => {
   const [currentDateTime,setCurrentDateTime]=useState(moment())
   const location = useLocation();
@@ -14,10 +15,12 @@ const Receiptpdf = () => {
 console.log(locationData)
 React.useEffect(()=>{
   const timeoutId = setTimeout(() => {
-    setCurrentDateTime(moment()) ;        
-    window.print();   
-}, 1000);
-return ()=>clearTimeout(timeoutId)
+    setCurrentDateTime(moment());
+    setPrintSize('A5 landscape');
+    window.print();
+    setTimeout(() => setPrintSize('auto'), 1000); // Reset after print
+  }, 1000);
+  return ()=>clearTimeout(timeoutId)
 },[])
   return (
     locationData.map((locationData,i)=>{

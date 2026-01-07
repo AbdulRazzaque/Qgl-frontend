@@ -1,10 +1,21 @@
-// import React, { useEffect } from "react";
+import React, { useEffect } from "react";
+import { setPrintSize } from '../printUtils';
 import { useLocation, useNavigate } from "react-router-dom";
 import "./genetic-print.css";
+
 
 const GeneticPrint = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!state) return;
+    setTimeout(() => {
+      setPrintSize('A4 portrait');
+      window.print();
+      setTimeout(() => setPrintSize('auto'), 1000); // Reset after print
+    }, 1000);
+  }, [state]);
 
   if (!state) {
     navigate("/Genetic");
@@ -12,10 +23,6 @@ const GeneticPrint = () => {
   }
 
   const { customer, animals, receipt } = state;
-
-  // useEffect(() => {
-  //   window.print();
-  // }, []);
 
   return (
     <div className="container">

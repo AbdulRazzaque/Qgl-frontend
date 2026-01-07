@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { v4 as uuidv4 } from 'uuid';
 import "./genetic.css"; // updated styles (see below)
+import "./genetic-print.css"; 
 import {
   Autocomplete,
   Box,

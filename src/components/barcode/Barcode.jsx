@@ -4,6 +4,7 @@ import "./barcode.scss";
 import moment from "moment";
 import logo from "../../images/logo.png";
 import { useLocation } from "react-router-dom";
+import { setPrintSize } from '../printUtils';
 
 function Barcode({ data }) {
   const location = useLocation();
@@ -16,7 +17,9 @@ function Barcode({ data }) {
 
   useEffect(() => {
     setTimeout(() => {
+      setPrintSize('A5 landscape');
       window.print();
+      setTimeout(() => setPrintSize('auto'), 1000); // Reset after print
     }, 1000);
   }, []);
 

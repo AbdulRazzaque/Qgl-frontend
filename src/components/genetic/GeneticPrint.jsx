@@ -3,7 +3,10 @@ import { setPrintSize } from '../printUtils';
 import { useLocation, useNavigate } from "react-router-dom";
 import "./genetic-print.css";
 
-
+import  firstLabLogo from '../../images/FIRST LAB.png'
+import GENETICCENTER from '../../images/GENETIC CENTER.png'
+import COMMITTEELOGO from '../../images/COMMITTEE LOGO.jpg'
+import FOOTER from '../../images/FOOTER.png'
 const GeneticPrint = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
@@ -26,24 +29,44 @@ const GeneticPrint = () => {
 
   return (
     <div className="container">
-
+  <div className='row my-4 '>
+       <div className='col-4 '>
+     <img src={firstLabLogo} alt="Logo" className='mylogo' />
+   
+       </div>
+       <div className='col-4'>
+     <img src={GENETICCENTER} alt="Logo" className='mylogo' />
+   
+       </div>
+       <div className='col-4'>
+    
+      <img src={COMMITTEELOGO} alt="Logo" className='mylogo' />
+   
+    
+     
+    
+       </div>
+     </div>
       {/* HEADER */}
-      <div className="d-flex justify-content-between mb-3 border-bottom pb-2">
+      <div className="d-flex justify-content-between mb-3 border-bottom pb-2 my-5">
+      
+      </div>
+      <div className="d-flex justify-content-between mb-3  pb-2">
         <div>
           <h4 className="mb-0">Genetic Sample Request</h4>
-          <small className="text-muted">
+          <small className="">
             Fill sample details. Camel, Father & Mother
           </small>
         </div>
-        <div className="text-end small">
+        <div className="text-end ">
           <div><strong>Member No:</strong> {receipt?.membership || "N/A"}</div>
           <div><strong>Receipt:</strong> {receipt?.doc || "N/A"}</div>
           <div><strong>Amount:</strong> {receipt?.amount || "N/A"} QAR</div>
         </div>
       </div>
-
+    
       {/* CUSTOMER INFO */}
-      <div className="row mb-3 border p-2">
+      <div className="row mb-3 border p-2 customer-text">
         <div className="col-6"><strong>Customer:</strong> {customer.name}</div>
         <div className="col-6"><strong>Telephone:</strong> {customer.tel}</div>
         <div className="col-6"><strong>Sample Type:</strong> {customer.sampleType}</div>
@@ -52,12 +75,12 @@ const GeneticPrint = () => {
 
       {/* ANIMALS */}
       {animals.map((rec, index) => (
-        <div key={rec.uid} className="border mb-3 p-2">
+        <div key={rec.uid} className=" mb-3 p-2">
 
           <div className="d-flex justify-content-between mb-2">
             <strong>Request #{index + 1}</strong>
             <span className="badge bg-secondary">
-              ID: {rec.uid.slice(-6)}
+              {/* ID: {rec.uid.slice(-6)} */}
             </span>
           </div>
 
@@ -65,7 +88,7 @@ const GeneticPrint = () => {
             {["camel", "father", "mother"].map((key) => (
               <div key={key} className="col-4">
                 <div className="border p-2 mb-2">
-                  <strong className="text-capitalize d-block mb-1">
+                  <strong className="text-capitalize small  d-block mb-1">
                     {key} Information
                   </strong>
                   <div className="small">Name: {rec[key].name}</div>
@@ -82,7 +105,12 @@ const GeneticPrint = () => {
 
         </div>
       ))}
+
+       <div className='mt-0 position-fixed'>
+     <img src={FOOTER} alt='footer'/>
+   </div>
     </div>
+
   );
 };
 

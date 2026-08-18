@@ -52,7 +52,7 @@ function Home() {
   const [loading, setLoading] = useState(false);
   const [selectmemberno, setSelectedMemberNo] = useState([]);
   const [doc, setDocNo] = React.useState("FLV-01");
-  const [refNo, setRefNo] = React.useState("BS00001");
+  const [refNo, setRefNo] = React.useState("BS0001");
   const [category, Setcategory] = React.useState("");
   const [duplicate, setDuplicate] = useState(1);
   const [unitPrice, setUnitPrice] = useState(60);
@@ -216,7 +216,7 @@ function Home() {
 
   const getNextRefNo = (receipts) => {
     if (!receipts || !Array.isArray(receipts) || receipts.length === 0) {
-      return "BS00001";
+      return "BS0001";
     }
 
     let maxNum = 0;
@@ -233,7 +233,7 @@ function Home() {
     }
 
     const nextNum = maxNum + 1;
-    return `BS${String(nextNum).padStart(5, "0")}`;
+    return `BS${String(nextNum).padStart(4, "0")}`;
   };
 
   const alldata = async () => {
@@ -249,12 +249,12 @@ function Home() {
         setData(arr);
       } else {
         setDocNo("FLV-01");
-        setRefNo("BS00001");
+        setRefNo("BS0001");
       }
     } catch (error) {
       console.error("alldata error:", error);
       setDocNo("FLV-01");
-      setRefNo("BS00001");
+      setRefNo("BS0001");
     }
   };
 

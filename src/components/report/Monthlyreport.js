@@ -83,6 +83,12 @@ function Monthlyreport() {
         rowData.microchip ? moment(rowData.microchip).format("DD/MM/YYYY") : "",
     },
     {
+      field: "userName",
+      title: "Created By",
+      width: 120,
+      render: (rowData) => rowData.userName || rowData.createdBy || "-",
+    },
+    {
       title: "Actions",
       field: "actions",
       export: false,
@@ -155,7 +161,7 @@ function Monthlyreport() {
 
   //--------------------------------------------------------- Get Data by date request ------------------------------------------------------------
 
-   const onSubmit = async (formValues) => {
+  const onSubmit = async (formValues) => {
     try {
       const payload = {
         from: dayjs(value).format("YYYY/MM/DD"),
@@ -214,6 +220,7 @@ function Monthlyreport() {
         Being: item.being,
         Category: item.category,
         Microchip: handleMoment(item.microchip),
+        "Created By": item.userName || item.createdBy || "-",
       })
     );
 

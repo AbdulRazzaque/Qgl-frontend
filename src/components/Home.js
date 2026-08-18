@@ -25,7 +25,7 @@ import {
 import { DatePicker, LocalizationProvider } from "@mui/x-date-pickers";
 import SaveIcon from "@mui/icons-material/Save";
 import { DataGrid } from "@mui/x-data-grid";
-import {  useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import axios from "axios";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
@@ -33,10 +33,11 @@ import moment from "moment";
 import dayjs from "dayjs";
 import date from "date-and-time";
 import FormControl from "@mui/material/FormControl";
-import { useHistory} from "react-router-dom/cjs/react-router-dom.min";
+import { useHistory } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import config from "./login/Config";
+import { io } from "socket.io-client";
 
 function Home() {
   const [display, setDisplay] = React.useState(false);
@@ -55,17 +56,19 @@ function Home() {
   const [category, Setcategory] = React.useState("");
   const [duplicate, setDuplicate] = useState(1);
   const [inputValue, setInputValue] = useState('');
-  const [selectedRows,setSelectedRows]= useState([])
-  const [selectedData,setSelectedData]= useState([])
+  const [selectedRows, setSelectedRows] = useState([])
+  const [selectedData, setSelectedData] = useState([])
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  if (error) { console.debug("Autofill state:", error); }
   const history = useHistory();
   const url = process.env.REACT_APP_DEVELOPMENT;
 
   const handleBarcodeClick = () => {
     if (selectedRows) {
-        history.push('/Barcode',{data:selectedData});
+      history.push('/Barcode', { data: selectedData });
     }
-};
+  };
 
 
 
@@ -75,68 +78,71 @@ function Home() {
     register,
     handleSubmit,
     reset,
-    formState:  { errors },
+    formState: { errors },
   } = useForm();
 
+  const onSubmit = async (data, action) => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
 
+    const url = `${process.env.REACT_APP_DEVELOPMENT}/api/qgl`;
+    const toastBaseOptions = {
+      position: "top-right",
+      autoClose: 5000,
+      hideProgressBar: false,
+      closeOnClick: true,
+      pauseOnHover: true,
+      draggable: true,
+      progress: undefined,
+    };
 
-// Example: import/useState elsewhere in your component
-// const [isSubmitting, setIsSubmitting] = useState(false);
-// console.log(config.accessToken)
-const onSubmit = async (data, action) => {
-  const url = `${process.env.REACT_APP_DEVELOPMENT}/api/qgl`;
-  const toastBaseOptions = {
-    position: "top-right",
-    autoClose: 5000,
-    hideProgressBar: false,
-    closeOnClick: true,
-    pauseOnHover: true,
-    draggable: true,
-    progress: undefined,
-  };
+    const baseObj = {
+      userName: config?.accessToken,
+      date: selectedDate,
+      membership: selectmemberno?.membershipno,
+      name: selectmemberno?.ownername,
+      telephone: selectmemberno?.telephone,
+      microchip,
+      category,
+      duplicate,
+      doc,
+      ...data,
+    };
 
-  const baseObj = {
-    userName: config?.accessToken,               // optional chaining in case location or state is undefined
-    date: selectedDate,
-    membership: selectmemberno?.membershipno,
-    name: selectmemberno?.ownername,
-    telephone: selectmemberno?.telephone,
-    microchip,
-    category,
-    duplicate,
-    doc,
-    ...data, // merges data last so any fields in data can override earlier keys if needed
-  };
+    const showError = (err) => {
+      const message = err?.response?.data || err?.message || "Something went wrong";
+      toast.error(message, { ...toastBaseOptions, theme: "dark" });
+    };
 
-  // Local helper to show toast errors (keeps code tidy)
-  const showError = (err) => {
-    const message = err?.response?.data || err?.message || "Something went wrong";
-    toast.error(message, { ...toastBaseOptions, theme: "dark" });
-  };
-
-  try {
-    const response = await axios.post(url, baseObj);
-
-    // If success
-    toast.success("Data added successfully", { ...toastBaseOptions, position: "top-center", theme: "light" });
-
-    reset();
-    setDuplicate(1)
-  } catch (error) {
-    console.error("onSubmit error:", error);
-    showError(error);
-  } finally {
     try {
-      alldata();
-    } catch (err) {
-      console.warn("alldata() failed:", err);
-    }
-  }
-};
+      const response = await axios.post(url, baseObj);
 
-  // const {register,handleSubmit}=useForm();
+      if (response.data?.isReassigned) {
+        toast.info(
+          `Document Number ${response.data.requestedDoc} is already in use. The documents have been created under Document Number ${response.data.assignedDoc}.`,
+          { ...toastBaseOptions, position: "top-center", theme: "dark", autoClose: 7000 }
+        );
+      } else {
+        toast.success("Data added successfully", { ...toastBaseOptions, position: "top-center", theme: "light" });
+      }
+
+      reset();
+      setDuplicate(1);
+    } catch (error) {
+      console.error("onSubmit error:", error);
+      showError(error);
+    } finally {
+      setIsSubmitting(false);
+      try {
+        alldata();
+      } catch (err) {
+        console.warn("alldata() failed:", err);
+      }
+    }
+  };
+
   const handleSaveButtonClick = () => {
-    // Trigger the form submission with the 'save' action
+    if (isSubmitting) return;
     handleSubmit((formData) => onSubmit(formData, "save"))();
   };
 
@@ -225,7 +231,7 @@ const onSubmit = async (data, action) => {
   // ------------------------------------------Click print  api here -------------------------------------------------------------
 
   const clickPrintIcon = () => {
-      history.push("/Receiptpdf",{ data:selectedData});
+    history.push("/Receiptpdf", { data: selectedData });
   };
   // ------------------------------------------Mulitplel print functionaltiy -------------------------------------------------------------
   const handleSelectionModelChange = (ids) => {
@@ -233,10 +239,10 @@ const onSubmit = async (data, action) => {
     const selecterowdData = data.filter(row => ids.includes(row._id));
     setSelectedData(selecterowdData);
     setSelectedRows(ids);
-    console.log(selectedData,"Data"); // Logs the selected row data
-    console.log(selectedRows,"row"); // Logs the selected row data
-  
-}
+    console.log(selectedData, "Data"); // Logs the selected row data
+    console.log(selectedRows, "row"); // Logs the selected row data
+
+  }
   // ------------------------------------------Membership owner code  api here -------------------------------------------------------------
 
   const handleInputChange = async (event, newInputValue) => {
@@ -268,84 +274,140 @@ const onSubmit = async (data, action) => {
 
   useEffect(() => {
     alldata();
-    // deleteRow();
-  }, []);
-// ====================================================================Category select Code Here ======================================
+
+    const socket = io(url, {
+      transports: ["websocket", "polling"],
+    });
+
+    socket.on("connect", () => {
+      alldata();
+    });
+
+    socket.on("receiptCreated", (eventData) => {
+      const newReceipts = eventData?.receipts || [];
+      if (newReceipts.length > 0) {
+        setData((prevData) => {
+          const existingIds = new Set(prevData.map((r) => r._id));
+          const toAdd = newReceipts.filter((r) => !existingIds.has(r._id));
+          if (toAdd.length === 0) return prevData;
+          return [...toAdd, ...prevData];
+        });
+
+        setDocNo((prevDoc) => {
+          const assignedDoc = eventData.assignedDoc;
+          const nextDoc = eventData.nextDocNumber || (assignedDoc ? assignedDoc + 1 : prevDoc);
+          return Math.max(prevDoc, nextDoc);
+        });
+      }
+    });
+
+    socket.on("receiptUpdated", (updatedReceipt) => {
+      if (updatedReceipt && updatedReceipt._id) {
+        setData((prevData) =>
+          prevData.map((item) =>
+            item._id === updatedReceipt._id ? { ...item, ...updatedReceipt } : item
+          )
+        );
+      }
+    });
+
+    socket.on("receiptDeleted", ({ id }) => {
+      if (id) {
+        setData((prevData) => prevData.filter((item) => item._id !== id));
+      }
+    });
+
+    socket.on("receiptsDeleted", ({ ids }) => {
+      if (ids && Array.isArray(ids)) {
+        const idSet = new Set(ids);
+        setData((prevData) => prevData.filter((item) => !idSet.has(item._id)));
+      }
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [url]);
+  // ====================================================================Category select Code Here ======================================
   const handleChange = (event) => {
     Setcategory(event.target.value);
   };
   // ====================================================================Cheack Boxd selection Delete row  Code Here ======================================
-  
-const handleDeleteRow = async (selectedRows) => {
-  try {
-    await axios.delete(`${url}/api/deletereceipts/${selectedRows}`
-    ).then(response=>console.log(response.data))
-    alldata();
-    setAlert(false)
-  } catch (error) {
-    console.log(error);
-  }
-};
 
-// ======================================Data Grid Cloumn=================================================================
+  const handleDeleteRow = async (selectedRows) => {
+    try {
+      await axios.delete(`${url}/api/deletereceipts/${selectedRows}`
+      ).then(response => console.log(response.data))
+      alldata();
+      setAlert(false)
+    } catch (error) {
+      console.log(error);
+    }
+  };
 
-const columns = [
-  { field: "id", headerName: "ID", width: 50 },
-  { field: "doc", headerName: "Doc", width: 80 },
-  // { field: 'date', headerName: 'Date', width: 130 },
-  {
-    headerName: "Date",
-    field: "date",
-    width: 130,
-    renderCell: (param) =>
-    moment.parseZone(param.value).local().format("DD/MM/YYYY"),
-  },
-  { field: "name", headerName: "Name", width: 150 },
-  { field: "membership", headerName: "Membership", width: 130 },
-  { field: "telephone", headerName: "Tele Phone", width: 130 },
-  { field: "amount", headerName: "Amount", width: 100 },
-  { field: "cash", headerName: "Payment Method", width: 130 },
-  { field: "being", headerName: "Being", width: 130 },
-  { field: "category", headerName: "Category", width: 130 },
-  {
-    headerName: "Microchip ",
-    field: "microchip",
-    width: 150,
-    // valueGetter: (param) =>
-      // moment.parseZone(param.value !== null ?.local().format("DD/MM/YYYY") :"" ),
-      valueGetter:(param)=>param.row.microchip ? moment.parseZone(param.row.microchip).local().format("DD/MM/YYYY"):""
-  },
+  // ======================================Data Grid Cloumn=================================================================
 
-  
+  const columns = [
+    { field: "id", headerName: "ID", width: 50 },
+    { field: "doc", headerName: "Doc", width: 80 },
+    // { field: 'date', headerName: 'Date', width: 130 },
+    {
+      headerName: "Date",
+      field: "date",
+      width: 130,
+      renderCell: (param) =>
+        moment.parseZone(param.value).local().format("DD/MM/YYYY"),
+    },
+    { field: "name", headerName: "Name", width: 150 },
+    { field: "membership", headerName: "Membership", width: 130 },
+    { field: "telephone", headerName: "Tele Phone", width: 130 },
+    { field: "amount", headerName: "Amount", width: 100 },
+    { field: "cash", headerName: "Payment Method", width: 130 },
+    { field: "being", headerName: "Being", width: 130 },
+    { field: "category", headerName: "Category", width: 130 },
+    {
+      headerName: "Microchip ",
+      field: "microchip",
+      width: 150,
+      valueGetter: (param) => param.row.microchip ? moment.parseZone(param.row.microchip).local().format("DD/MM/YYYY") : ""
+    },
+    {
+      field: "userName",
+      headerName: "Created By",
+      width: 130,
+      valueGetter: (param) => param.row.userName || param.row.createdBy || "-"
+    },
 
-  {
-    title: "Action",
-    field: "Action",
-    width: 100,
-    renderCell: () => (
-      <Fragment>
-        <Button onClick={() => setShowDialog(true)}>
-          <EditIcon />
-        </Button>
-      </Fragment>
-    ),
-  },
-  {
-    title: "Delete",
-    field: "Delete",
-    width: 100,
-    renderCell: () => (
-      <Fragment>
-        <Button color="error" onClick={() => setAlert(true)}>
-          <DeleteIcon />
-        </Button>
-      </Fragment>
-    ),
-  },
- 
-];
 
-// ====*******************************************************************************End*************************************************************************************************************************************************************
+
+    {
+      title: "Action",
+      field: "Action",
+      width: 100,
+      renderCell: () => (
+        <Fragment>
+          <Button onClick={() => setShowDialog(true)}>
+            <EditIcon />
+          </Button>
+        </Fragment>
+      ),
+    },
+    {
+      title: "Delete",
+      field: "Delete",
+      width: 100,
+      renderCell: () => (
+        <Fragment>
+          <Button color="error" onClick={() => setAlert(true)}>
+            <DeleteIcon />
+          </Button>
+        </Fragment>
+      ),
+    },
+
+  ];
+
+  // ====*******************************************************************************End*************************************************************************************************************************************************************
   // console.log(doc, "this is Doc NO"); 
   return (
     <div className="row">
@@ -507,7 +569,7 @@ const columns = [
                           sx={{ width: 500 }}
                           label="The Amount Piad"
                           variant="outlined"
-                        
+
                           required
                           name="amount"
                           value={update.amount}
@@ -515,7 +577,7 @@ const columns = [
                         />
                       </div>
                     </div>
-                    
+
                     <div className="row my-3 ">
                       <div className="col ">
                         <TextField
@@ -568,7 +630,7 @@ const columns = [
                             label="Date of Microchip implementation"
                             // value={updateMicrochip}
                             format="DD/MM/YYYY"
-                            value={update.microchip ? dayjs(update.microchip):''}
+                            value={update.microchip ? dayjs(update.microchip) : ''}
                             onChange={(newValue) => {
                               setupdateMicrochip(newValue);
                             }}
@@ -617,9 +679,9 @@ const columns = [
                   onChange={(e) => {
                     setDocNo(e.target.value);
                   }}
-                    InputProps={{
-                      readOnly: true, // Makes it readonly
-                    }}
+                  InputProps={{
+                    readOnly: true, // Makes it readonly
+                  }}
                   required
                 />
               </div>
@@ -642,37 +704,37 @@ const columns = [
             </div>
             <div className="row my-3 ">
               <div className="col ">
-     <Autocomplete
-      disablePortal
-      id="combo-box-demo"
-      options={owner}
-      onChange={(event, newValue) => {
-        setSelectedMemberNo(newValue);
-      }}
-      getOptionLabel={(ownerName) =>
-        `${ownerName.membershipno} ${ownerName.ownername}`
-      }
-      inputValue={inputValue}
-      onInputChange={handleInputChange}
-      loading={loading}
-      sx={{ width: 500 }}
-      renderInput={(params) => (
-        <TextField
-          {...params}
-          label="Select Membership No"
-          required
-          InputProps={{
-            ...params.InputProps,
-            endAdornment: (
-              <>
-                {loading && <span>Loading...</span>}
-                {params.InputProps.endAdornment}
-              </>
-            ),
-          }}
-        />
-      )}
-    />
+                <Autocomplete
+                  disablePortal
+                  id="combo-box-demo"
+                  options={owner}
+                  onChange={(event, newValue) => {
+                    setSelectedMemberNo(newValue);
+                  }}
+                  getOptionLabel={(ownerName) =>
+                    `${ownerName.membershipno} ${ownerName.ownername}`
+                  }
+                  inputValue={inputValue}
+                  onInputChange={handleInputChange}
+                  loading={loading}
+                  sx={{ width: 500 }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Select Membership No"
+                      required
+                      InputProps={{
+                        ...params.InputProps,
+                        endAdornment: (
+                          <>
+                            {loading && <span>Loading...</span>}
+                            {params.InputProps.endAdornment}
+                          </>
+                        ),
+                      }}
+                    />
+                  )}
+                />
 
               </div>
             </div>
@@ -681,7 +743,7 @@ const columns = [
                 <Autocomplete
                   disablePortal
                   id="combo-box-demo"
-                   
+
                   disabled
                   getOptionLabel={(ownerName) => `${ownerName.ownername}`}
                   value={selectmemberno ? selectmemberno : { ownername: "" }}
@@ -698,7 +760,7 @@ const columns = [
                 <Autocomplete
                   disablePortal
                   id="combo-box-demo"
-                
+
                   disabled
                   getOptionLabel={(ownerName) => `${ownerName.telephone}`}
                   value={selectmemberno ? selectmemberno : { telephone: "" }}
@@ -732,20 +794,20 @@ const columns = [
             </div>
             <div className="row my-3 ">
               <div className="col ">
-              <TextField
-              id="outlined-basic"
-              sx={{ width: 500 }}
-              label="The Amount Paid"
-              variant="outlined"
-              required
-              inputProps={{ min: 1 }}
-              autoComplete="off"
-              {...register("amount", { required: true })}
-              onChange={(e) => {
-                const value = e.target.value.replace(/[^0-9]/g, ''); // Remove any non-numeric characters
-                e.target.value = value;
-              }}
-            />
+                <TextField
+                  id="outlined-basic"
+                  sx={{ width: 500 }}
+                  label="The Amount Paid"
+                  variant="outlined"
+                  required
+                  inputProps={{ min: 1 }}
+                  autoComplete="off"
+                  {...register("amount", { required: true })}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[^0-9]/g, ''); // Remove any non-numeric characters
+                    e.target.value = value;
+                  }}
+                />
 
               </div>
             </div>
@@ -799,30 +861,30 @@ const columns = [
             </div>
             <div className="row my-3 ">
               <div className="col ">
-              <TextField
-            id="outlined-basic"
-            sx={{ width: 230 }}
-            label="Duplicate"
-            variant="outlined"
-            required
-        {...register('duplicate', { required: "This field is required", min: 1 })}
-          error={!!errors.duplicate}
-          helperText={errors.duplicate ? errors.duplicate.message : ''}
-            value={duplicate}
-            onChange={(e) => {
-              const value = parseInt(e.target.value, 10);
-              // if (value >= 1 || e.target.value === "") {
-              //   setDuplicate(e.target.value);
-              // }
-                  // Allow only empty string or numbers between 1 and 30
-              if ((value >= 1 && value <= 30) || e.target.value === "") {
-                setDuplicate(e.target.value);
-              }
-            }}
-            // inputProps={{ min: 1 }}
-              inputProps={{ min: 1, max: 30 }}
-            autoComplete="off"
-          />
+                <TextField
+                  id="outlined-basic"
+                  sx={{ width: 230 }}
+                  label="Duplicate"
+                  variant="outlined"
+                  required
+                  {...register('duplicate', { required: "This field is required", min: 1 })}
+                  error={!!errors.duplicate}
+                  helperText={errors.duplicate ? errors.duplicate.message : ''}
+                  value={duplicate}
+                  onChange={(e) => {
+                    const value = parseInt(e.target.value, 10);
+                    // if (value >= 1 || e.target.value === "") {
+                    //   setDuplicate(e.target.value);
+                    // }
+                    // Allow only empty string or numbers between 1 and 30
+                    if ((value >= 1 && value <= 30) || e.target.value === "") {
+                      setDuplicate(e.target.value);
+                    }
+                  }}
+                  // inputProps={{ min: 1 }}
+                  inputProps={{ min: 1, max: 30 }}
+                  autoComplete="off"
+                />
               </div>
             </div>
             <Stack
@@ -834,24 +896,25 @@ const columns = [
               <Button
                 variant="contained"
                 color="success"
+                disabled={isSubmitting}
                 onClick={handleSaveButtonClick}
               >
                 {" "}
-                <SaveIcon className="mr-1" /> Save Form
+                <SaveIcon className="mr-1" /> {isSubmitting ? "Saving..." : "Save Form"}
               </Button>
             </Stack>
           </form>
           <div
             style={{ textAlign: "left", position: "relative", bottom: "35px" }}
-          > 
-            
+          >
+
           </div>
         </div>
         <div className="my-3">
-         { config.accessToken === "M.Radwan" ?  <Button variant="contained" color="error"  disabled={selectedRows.length === 0} onClick={() => setAlert(true)}> Delete Rows  <DeleteIcon/></Button> :""}
-       
-        <Button variant="contained" color="success" disabled={selectedData.length === 0} className="mx-5" onClick={() => clickPrintIcon()}> select Pritn <LibraryAddCheckIcon className="mx-2"/></Button>
-        <Button variant="contained" disabled={selectedData.length === 0} className="" onClick={handleBarcodeClick}> select Barcode <QrCode2Icon className="mx-2"/></Button>
+          {config.accessToken === "M.Radwan" ? <Button variant="contained" color="error" disabled={selectedRows.length === 0} onClick={() => setAlert(true)}> Delete Rows  <DeleteIcon /></Button> : ""}
+
+          <Button variant="contained" color="success" disabled={selectedData.length === 0} className="mx-5" onClick={() => clickPrintIcon()}> select Pritn <LibraryAddCheckIcon className="mx-2" /></Button>
+          <Button variant="contained" disabled={selectedData.length === 0} className="" onClick={handleBarcodeClick}> select Barcode <QrCode2Icon className="mx-2" /></Button>
         </div>
 
         <div style={{ height: 400, width: "100%" }}>
@@ -866,9 +929,9 @@ const columns = [
             pageSizeOptions={[5, 10]}
             onRowClick={(item) => setUpdate(item.row)}
             checkboxSelection
-            getRowId={(row)=>row._id}
+            getRowId={(row) => row._id}
             onSelectionModelChange={handleSelectionModelChange}
-            
+
           />
         </div>
       </div>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CssBaseline, Container, TextField, Typography, Button, Paper, IconButton } from '@mui/material';
 import { AccountCircle } from '@mui/icons-material'; // Import icons
-import logo from '../../images/logo.png';
+import logo from '../../images/firstLab-bg.png';
 import axios from 'axios';
 import { useHistory } from "react-router-dom/cjs/react-router-dom.min";
 import { useForm } from 'react-hook-form';
@@ -45,9 +45,9 @@ const useStyles = {
     fontSize: '36px',
     fontWeight: 'bold',
     color: '#111315', /* Change the text color */
-    textShadow:' 2px 2px 4px rgba(0, 0, 0, 0.5)', /* Add a subtle shadow */
+    textShadow: ' 2px 2px 4px rgba(0, 0, 0, 0.5)', /* Add a subtle shadow */
     borderRadius: '10px', /* Rounded corners */
-      position: 'relative',
+    position: 'relative',
     right: '65px',
     bottom: '65px',
     bottom: '65px',
@@ -69,13 +69,13 @@ const useStyles = {
     marginTop: '10px',
   },
 
- 
+
 };
 const Signup = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showLoginForm, setShowLoginForm] = useState(true);
- 
+
   const history = useHistory();
   const { register, handleSubmit, formState: { errors } } = useForm();
 
@@ -86,14 +86,14 @@ const Signup = () => {
       console.log(res)
       const accessToken = res.data.user.name;
 
-     
-  
+
+
       if (accessToken) {
         sessionStorage.setItem('accessToken', accessToken);
         setIsAuthenticated(true);
         setShowLoginForm(false);
         setTimeout(() => {
-          history.push({pathname:'/Home'});
+          history.push({ pathname: '/Home' });
         }, 500);
       } else {
         throw new Error('Authentication failed');
@@ -103,7 +103,7 @@ const Signup = () => {
       toast(error.response?.data.message || error.response.data.message, {
         position: "top-right",
 
-        
+
         autoClose: 5000,
         hideProgressBar: false,
         closeOnClick: true,
@@ -121,86 +121,86 @@ const Signup = () => {
 
   return (
     <>
- 
-   
-    <div style={useStyles.container}>
-   
-      <CssBaseline />
-      {showLoginForm ? (
 
-<Container component="main" maxWidth="xs">
-        <Paper elevation={3} style={useStyles.formContainer}>
-          <img src={logo} alt="Logo" style={useStyles.logo} />
-          <Typography component="h1" variant="h4" style={useStyles.portal}>
-          Payment Portal
-          </Typography>
-          <Typography component="h1" variant="h4" style={useStyles.title}>
-          مرحباً
-          </Typography>
-          <form style={useStyles.form} onSubmit={handleSubmit(onSubmit)} autoComplete="off">
-            <TextField
-              variant="outlined"
-              margin="normal"
-              required
-              fullWidth
-              id="name"
-              label="Name"
-              name="name"
-              autoComplete="on"
-              autoFocus
-              {...register("name")}
-              InputProps={{
-                startAdornment: (
-                  <AccountCircle fontSize="medium" style={{ marginRight: '8px' }} />
-                ),
-              }}
-            />
-            <TextField
-              variant="outlined"
-              margin="normal"
-              required
-              fullWidth
-              name="password"
-              label="Password"
-              type={showPassword ? 'text' : 'password'}
-              id="password"
-              {...register("password")}
-              // onChange={handlePasswordChange}
-              autoComplete="off" // Try setting this to 'off' to disable autocomplete
 
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                  
-                  <IconButton onClick={togglePasswordVisibility}>
-                     {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
-                  </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-            />
-            <Button
-              type="submit"
-              fullWidth
-              variant="contained"
-              style={{
-                ...useStyles.customButton,
-                ...useStyles.customButtonHover,
-              }}
-            >
-              Login In
-            </Button>
-            <ToastContainer />
-          </form>
-          {/* <Link href="#" color="primary" style={useStyles.link}>
+      <div style={useStyles.container}>
+
+        <CssBaseline />
+        {showLoginForm ? (
+
+          <Container component="main" maxWidth="xs">
+            <Paper elevation={3} style={useStyles.formContainer}>
+              <img src={logo} alt="Logo" style={useStyles.logo} />
+              <Typography component="h1" variant="h4" style={useStyles.portal}>
+                Payment Portal
+              </Typography>
+              <Typography component="h1" variant="h4" style={useStyles.title}>
+                مرحباً
+              </Typography>
+              <form style={useStyles.form} onSubmit={handleSubmit(onSubmit)} autoComplete="off">
+                <TextField
+                  variant="outlined"
+                  margin="normal"
+                  required
+                  fullWidth
+                  id="name"
+                  label="Name"
+                  name="name"
+                  autoComplete="on"
+                  autoFocus
+                  {...register("name")}
+                  InputProps={{
+                    startAdornment: (
+                      <AccountCircle fontSize="medium" style={{ marginRight: '8px' }} />
+                    ),
+                  }}
+                />
+                <TextField
+                  variant="outlined"
+                  margin="normal"
+                  required
+                  fullWidth
+                  name="password"
+                  label="Password"
+                  type={showPassword ? 'text' : 'password'}
+                  id="password"
+                  {...register("password")}
+                  // onChange={handlePasswordChange}
+                  autoComplete="off" // Try setting this to 'off' to disable autocomplete
+
+                  InputProps={{
+                    endAdornment: (
+                      <InputAdornment position="end">
+
+                        <IconButton onClick={togglePasswordVisibility}>
+                          {showPassword ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  }}
+                />
+                <Button
+                  type="submit"
+                  fullWidth
+                  variant="contained"
+                  style={{
+                    ...useStyles.customButton,
+                    ...useStyles.customButtonHover,
+                  }}
+                >
+                  Login In
+                </Button>
+                <ToastContainer />
+              </form>
+              {/* <Link href="#" color="primary" style={useStyles.link}>
             signUp
           </Link> */}
-        </Paper>
-      </Container>
-      ):""
-      }
-      
-    </div>
+            </Paper>
+          </Container>
+        ) : ""
+        }
+
+      </div>
     </>
   );
 };

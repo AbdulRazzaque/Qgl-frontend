@@ -25,10 +25,6 @@ function Barcode(props) {
             value: moment.parseZone(item.date).local().format("DD/MM/YYYY"),
           },
           { label: "الهاتف", value: String(item.telephone || "") },
-          {
-            label: "انتهاء الصلاحية",
-            value: item.microchip? moment(item.microchip).add(1, "month").format("DD/MM/YYYY"):"",
-          },
           { label: "المستخدم", value: item.userName || "" },
         ];
 

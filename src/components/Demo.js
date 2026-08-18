@@ -14,19 +14,6 @@ name="date"
 />
 </LocalizationProvider>
 
-<LocalizationProvider dateAdapter={AdapterDayjs}>
-<DatePicker
-name="date"
-  sx={{ width: 500 }}
-  label="Date of Microchip implementation"
-  value={updateMicrochip}
-    onChange={(newValue) => {
-      setupdateMicrochip(newValue);
-    }}
-  renderInput={(params) => (
-    <TextField name="date" {...params}      />
-  )}
-/>
 </LocalizationProvider> */}
 <MaterialTable
   title="Overriding Export Function Preview"

@@ -1,6 +1,6 @@
-@media print{
+@media print {
   @page {
-      size: a5 landscape;
+    size: a5 landscape;
 
   }
 
@@ -13,60 +13,154 @@
 
   }
 
-  .sign{
+  .sign {
     position: relative;
     left: 180px;
   }
 }
-.sign{
+
+.sign {
   position: relative;
   left: 180px;
 }
-.mylogo{
-  height: 136px;
+
+.mylogo {
+  height: 126px;
   position: relative;
   left: 100px;
   top: 25px;
-}
-.title{
-display: block;
-margin-top: 40px;
-}
-.title1{
-margin-bottom: -13px;
-
-}
-.title2{
-margin-bottom: -14px;
 
 }
 
-
-.dark-border{
-  border: 1px solid black ;
+.bottem_border {
+  border-bottom: solid 1px #194a8d;
+  width: 100%;
+  position: relative;
+  top: 20px;
 
 }
-.value{
+
+.title {
+  display: block;
+  margin-top: 20px;
+
+}
+
+.title1 {
+  margin-bottom: -13px;
+
+}
+
+.title2 {
+  margin-bottom: -14px;
+
+}
+
+
+.dark-border {
+  border: 1px solid black;
+
+}
+
+.value {
   font-weight: 100;
   font-size: large;
 }
 
-.name{
-font-size: 20px;
+.name {
+  font-size: 20px;
 }
-.being{
-font-size: 26px;
+
+.being {
+  font-size: 26px;
 }
-.receiver{
+
+.receiver {
   position: relative;
-    bottom: 24px;
+  bottom: 24px;
 
 }
-.printDate{
+
+.printDate {
   position: relative;
-    // top: 26px;
-    left: 41px;
+  // top: 26px;
+  left: 41px;
 }
-.headerLeft{
-      margin-left: 95px;
+
+// .headerLeft{
+//       margin-left: 95px;
+// }
+.arabicNote {
+  font-size: large;
+}
+
+.stamp {
+  width: 150px;
+  height: auto;
+  object-fit: contain;
+  position: absolute;
+  top: 51px;
+  left: 10px;
+  pointer-events: none;
+}
+
+.pdf-footer-section {
+  border-top: 1px solid #194a8d;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 15px;
+  margin-bottom: 5px;
+  font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+  color: #194a8d;
+  width: 100%;
+  // position: relative;
+
+
+  .footer-red-bar {
+    width: 2px;
+
+    height: 30px;
+    background-color: #a82328;
+    flex-shrink: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .footer-brand-title {
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #194a8d;
+    padding: 0 14px;
+    white-space: nowrap;
+    line-height: 28px;
+  }
+
+  .footer-details-wrapper {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    padding-left: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #194a8d;
+    letter-spacing: 0.4px;
+
+    .footer-details-line {
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+
+      .footer-red-dot {
+        color: #a82328;
+        margin: 0 6px;
+        font-size: 18px;
+        font-weight: bold;
+      }
+    }
+  }
 }

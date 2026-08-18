@@ -40,48 +40,67 @@ function Monthlyreport() {
   const [update, setUpdate] = useState([]);
   const [showDialog, setShowDialog] = useState(false);
   const [updatedate, setupdatedate] = React.useState(dayjs());
-  const [updateMicrochip, setupdateMicrochip] = React.useState(dayjs());
+  const tableRef = React.useRef();
+  const [filteredRows, setFilteredRows] = useState(null);
 
   const { handleSubmit } = useForm();
   const history = useHistory();
 
   const columns = [
-    { field: "id", title: "ID", width: 50 },
+    { field: "id", title: "ID", width: 50, render: (rowData) => rowData.isBatchSummary ? "" : rowData.id },
     {
       field: "doc",
       title: "Doc",
-      width: 50,
-      customExport: (dataExport) => dataExport.toString(),
+      width: 140,
+      render: (rowData) => rowData.isBatchSummary ? (
+        <span style={{ fontWeight: "bold", color: "#1e40af", backgroundColor: "#e0f2fe", padding: "4px 8px", borderRadius: "4px" }}>
+          {rowData.doc}
+        </span>
+      ) : rowData.doc
     },
-    // { field: 'date', title: 'Date', width: 130 },
     {
-      field: "date",
-      title: "Date",
+      field: "referenceNo",
+      title: "Ref No",
       width: 130,
-      type: "date",
-      render: (rowData) => moment(rowData.date).format("DD/MM/YYYY"),
+      render: (rowData) => rowData.isBatchSummary ? "" : rowData.referenceNo
     },
+    { field: "date", title: "Date", width: 130, type: "date", render: (rowData) => rowData.isBatchSummary ? "" : moment(rowData.date).format("DD/MM/YYYY") },
     {
       field: "name",
       title: "Name",
-      width: 130,
-      cellStyle: { direction: "rtl" },
+      width: 220,
+      render: (rowData) => rowData.isBatchSummary ? (
+        <strong style={{ color: "#334155" }}>{rowData.name}</strong>
+      ) : rowData.name
     },
-    { field: "amount", title: "Amount", width: 100 },
-    { field: "membership", title: "Membership", width: 100 },
-    { field: "telephone", title: "TelePhone", width: 100 },
-    { field: "cash", title: "Payment Method", width: 100 },
-    { field: "being", title: "Being", width: 100 },
-    { field: "category", title: "category", width: 100 },
-    // {title: "Microchip ",field: "microchip",width: 150,renderCell: (param) =>moment.parseZone(param.value).local().format("DD/MM/YYYY"),},
     {
-      field: "microchip",
-      title: "Microchip",
-      type: "date",
-      width: 150,
-      render: (rowData) =>
-        rowData.microchip ? moment(rowData.microchip).format("DD/MM/YYYY") : "",
+      field: "unitPrice",
+      title: "Unit Price",
+      width: 130,
+      render: (rowData) => {
+        if (rowData.isBatchSummary) {
+          return (
+            <span style={{ fontWeight: "bold", color: "#15803d", backgroundColor: "#dcfce7", padding: "4px 10px", borderRadius: "4px", border: "1px solid #86efac", fontSize: "0.95rem" }}>
+              {rowData.unitPrice !== undefined && rowData.unitPrice !== null && rowData.unitPrice !== "" ? `${Number(rowData.unitPrice).toLocaleString()} QR` : '-'}
+            </span>
+          );
+        }
+        return rowData.unitPrice !== undefined && rowData.unitPrice !== null && rowData.unitPrice !== "" ? `${rowData.unitPrice} QR` : '-';
+      }
     },
+    {
+      field: "noOfSamples",
+      title: "No. of Samples",
+      width: 135,
+      render: (rowData) => rowData.isBatchSummary ? (
+        <strong style={{ color: "#0f172a" }}>{rowData.noOfSamples ? `${rowData.noOfSamples.toLocaleString()} Samples` : '-'}</strong>
+      ) : (rowData.noOfSamples !== undefined && rowData.noOfSamples !== null && rowData.noOfSamples !== "" ? rowData.noOfSamples : '-')
+    },
+    { field: "membership", title: "Membership", width: 100, render: (rowData) => rowData.isBatchSummary ? "" : rowData.membership },
+    { field: "telephone", title: "TelePhone", width: 100, render: (rowData) => rowData.isBatchSummary ? "" : rowData.telephone },
+    { field: "cash", title: "Payment Method", width: 100, render: (rowData) => rowData.isBatchSummary ? "" : rowData.cash },
+    { field: "being", title: "Being", width: 100, render: (rowData) => rowData.isBatchSummary ? "" : rowData.being },
+    { field: "category", title: "category", width: 100, render: (rowData) => rowData.isBatchSummary ? "" : rowData.category },
     {
       title: "Actions",
       field: "actions",
@@ -129,9 +148,11 @@ function Monthlyreport() {
     console.log(update);
   };
   const updateRow = async () => {
+    const calcTotal = (parseFloat(update.unitPrice) || 0) * (parseFloat(update.noOfSamples) || 0);
     var obj = {
       date: updatedate,
-      microchip: updateMicrochip,
+      totalCost: calcTotal,
+      amount: calcTotal,
       ...date,
     };
 
@@ -155,7 +176,7 @@ function Monthlyreport() {
 
   //--------------------------------------------------------- Get Data by date request ------------------------------------------------------------
 
-   const onSubmit = async (formValues) => {
+  const onSubmit = async (formValues) => {
     try {
       const payload = {
         from: dayjs(value).format("YYYY/MM/DD"),
@@ -205,15 +226,17 @@ function Monthlyreport() {
     const filterData = (selectedRows?.length > 0 ? selectedRows : data).map(
       (item) => ({
         Doc: item.doc,
+        "Ref No": item.referenceNo,
         Date: handleMoment(item.date),
         Name: item.name,
-        Amount: item.amount,
+        "Unit Price": item.unitPrice,
+        "No. of Samples": item.noOfSamples,
+        "Total Cost": item.totalCost || item.amount,
         Membership: item.membership,
         Telephone: item.telephone,
         "Payment Method": item.cash,
         Being: item.being,
         Category: item.category,
-        Microchip: handleMoment(item.microchip),
       })
     );
 
@@ -265,6 +288,57 @@ function Monthlyreport() {
 
   const handleRowClick = (event, rowData) => {
     setUpdate(rowData);
+  };
+
+  const processDataWithBatchTotals = (dataList) => {
+    if (!dataList || dataList.length === 0) return [];
+    const result = [];
+    let currentGroupKey = null;
+    let currentGroupRows = [];
+
+    const flushGroup = () => {
+      if (currentGroupRows.length > 0) {
+        currentGroupRows.forEach((row) => result.push(row));
+        const baseDoc = currentGroupKey;
+        const firstRow = currentGroupRows[0];
+        const unitPriceVal = Number(firstRow.unitPrice) || 0;
+        const samplesVal = Number(firstRow.noOfSamples) || 0;
+        const subtotalAmount =
+          firstRow.totalCost !== undefined && firstRow.totalCost !== null
+            ? Number(firstRow.totalCost)
+            : firstRow.amount !== undefined && firstRow.amount !== null
+              ? Number(firstRow.amount)
+              : unitPriceVal * samplesVal;
+
+        result.push({
+          _id: `batch-total-${baseDoc}-${Math.random()}`,
+          isBatchSummary: true,
+          doc: `${baseDoc} (Subtotal)`,
+          name:
+            currentGroupRows.length === 1
+              ? `Subtotal (1 Receipt)`
+              : `Subtotal (${currentGroupRows.length} Duplicate Receipts)`,
+          unitPrice: subtotalAmount,
+          noOfSamples: samplesVal,
+        });
+        currentGroupRows = [];
+      }
+    };
+
+    dataList.forEach((item) => {
+      if (item.isBatchSummary) return;
+      const baseDoc = item.doc ? String(item.doc).split("/")[0] : "";
+      if (baseDoc && baseDoc === currentGroupKey) {
+        currentGroupRows.push(item);
+      } else {
+        flushGroup();
+        currentGroupKey = baseDoc;
+        currentGroupRows = [item];
+      }
+    });
+
+    flushGroup();
+    return result;
   };
 
   return (
@@ -345,6 +419,22 @@ function Monthlyreport() {
                           />
                         </div>
                       </div>
+                      <div className="col-6">
+                        <div className="mb-3">
+                          <label for="referenceNo" class="form-label">
+                            Ref No
+                          </label>
+                          <input
+                            type="text"
+                            class="form-control"
+                            id="referenceNo"
+                            name="referenceNo"
+                            value={update.referenceNo || ""}
+                            onChange={updateData}
+                            readOnly
+                          />
+                        </div>
+                      </div>
                       <div className="col-6 mt-4">
                         <LocalizationProvider dateAdapter={AdapterDayjs}>
                           <DatePicker
@@ -397,20 +487,61 @@ function Monthlyreport() {
                         </div>
                       </div>
 
-                      <div class="col-12">
-                        <div class="mb-3">
-                          <label for="amount" class="form-label">
-                            The Amount Paid
-                          </label>
-                          <input
-                            type="number"
-                            class="form-control"
-                            id="amount"
-                            name="amount"
-                            value={update.amount}
-                            onChange={updateData}
-                            required
-                          />
+                      <div class="col-12 my-2">
+                        <div class="row align-items-center">
+                          <div class="col-4 pe-1">
+                            <label for="unitPrice" class="form-label fw-semibold text-secondary">
+                              Unit Price
+                            </label>
+                            <div class="input-group">
+                              <input
+                                type="number"
+                                class="form-control"
+                                id="unitPrice"
+                                name="unitPrice"
+                                value={update.unitPrice !== undefined ? update.unitPrice : ""}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  const newTotal = (parseFloat(val) || 0) * (parseFloat(update.noOfSamples) || 0);
+                                  setUpdate({ ...update, unitPrice: val, totalCost: newTotal, amount: newTotal });
+                                }}
+                                required
+                              />
+                              <span class="input-group-text">QR</span>
+                            </div>
+                          </div>
+                          <div class="col-4 px-1">
+                            <label for="noOfSamples" class="form-label fw-semibold text-secondary">
+                              No. of Samples
+                            </label>
+                            <input
+                              type="number"
+                              class="form-control"
+                              id="noOfSamples"
+                              name="noOfSamples"
+                              value={update.noOfSamples !== undefined ? update.noOfSamples : ""}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const newTotal = (parseFloat(update.unitPrice) || 0) * (parseInt(val, 10) || 0);
+                                setUpdate({ ...update, noOfSamples: val, totalCost: newTotal, amount: newTotal });
+                              }}
+                              required
+                            />
+                          </div>
+                          <div class="col-4 ps-1">
+                            <label for="totalCost" class="form-label fw-bold text-success">
+                              Total Cost
+                            </label>
+                            <input
+                              type="text"
+                              class="form-control fw-bold border-success text-success"
+                              style={{ backgroundColor: "#f0fdf4" }}
+                              id="totalCost"
+                              name="totalCost"
+                              readOnly
+                              value={`${(parseFloat(update.unitPrice) || 0) * (parseFloat(update.noOfSamples) || 0)} QR`}
+                            />
+                          </div>
                         </div>
                       </div>
 
@@ -478,26 +609,6 @@ function Monthlyreport() {
                             onChange={updateData}
                           />
                         </div>
-                      </div>
-
-                      <div class="col-12">
-                        <LocalizationProvider dateAdapter={AdapterDayjs}>
-                          <DatePicker
-                            name="date"
-                            sx={{ width: 500 }}
-                            format="DD/MM/YYYY"
-                            label="Date of Microchip implementation"
-                            value={
-                              update.microchip ? dayjs(update.microchip) : ""
-                            }
-                            onChange={(newValue) => {
-                              setupdateMicrochip(newValue);
-                            }}
-                            renderInput={(params) => (
-                              <TextField name="date" {...params} />
-                            )}
-                          />
-                        </LocalizationProvider>
                       </div>
                     </div>
                   </form>
@@ -569,10 +680,13 @@ function Monthlyreport() {
           <div>
             <Paper>
               <MaterialTable
+                tableRef={tableRef}
                 title="Previous Details"
                 columns={columns}
-                data={data}
-                onRowClick={(event, rowData) => handleRowClick(event, rowData)}
+                data={processDataWithBatchTotals(data)}
+                onRowClick={(event, rowData) => !rowData.isBatchSummary && handleRowClick(event, rowData)}
+                onSearchChange={() => setFilteredRows(tableRef.current?.state?.data || null)}
+                onFilterChange={() => setFilteredRows(tableRef.current?.state?.data || null)}
                 options={{
                   maxBodyHeight: "600px", // Adjust height as needed
                   maxBodyWidth: "600px", // Adjust width as needed
@@ -595,6 +709,63 @@ function Monthlyreport() {
                   },
                 ]}
               />
+
+              {/* Grand Total Summary Bar */}
+              {(() => {
+                const rawActive = filteredRows || data || [];
+                const seenDocs = new Set();
+                const activeRows = rawActive.filter(r => {
+                  if (r.isBatchSummary) return false;
+                  const baseDoc = r.doc ? String(r.doc).replace(/\u200B/g, '').split('/')[0] : r._id;
+                  if (seenDocs.has(baseDoc)) return false;
+                  seenDocs.add(baseDoc);
+                  return true;
+                });
+                const totalSamplesSum = activeRows.reduce((acc, row) => acc + (Number(row.noOfSamples) || 0), 0);
+                const totalCostSum = activeRows.reduce(
+                  (acc, row) =>
+                    acc +
+                    (row.totalCost !== undefined && row.totalCost !== null
+                      ? Number(row.totalCost)
+                      : row.amount !== undefined && row.amount !== null
+                      ? Number(row.amount)
+                      : (Number(row.unitPrice || 0) * Number(row.noOfSamples || 0))),
+                  0
+                );
+
+                return (
+                  <div
+                    className="p-3 d-flex flex-wrap justify-content-between align-items-center"
+                    style={{
+                      backgroundColor: "#f8fafc",
+                      borderTop: "2px solid #e2e8f0",
+                      borderBottomLeftRadius: "4px",
+                      borderBottomRightRadius: "4px",
+                    }}
+                  >
+                    <div className="d-flex align-items-center gap-2 mb-2 mb-md-0">
+                      <span className="badge bg-dark fs-6" style={{ padding: "6px 12px" }}>Grand Total</span>
+                      <span className="text-muted fw-semibold">
+                        ({activeRows.length} {activeRows.length === 1 ? "record" : "records"})
+                      </span>
+                    </div>
+                    <div className="d-flex align-items-center gap-3 flex-wrap">
+                      <div>
+                        <span className="text-secondary fw-semibold me-1">No. of Samples:</span>
+                        <span className="fw-bold text-dark fs-6" style={{ backgroundColor: "#e2e8f0", padding: "5px 12px", borderRadius: "6px" }}>
+                          {totalSamplesSum.toLocaleString()} Samples
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-secondary fw-semibold me-1">Total Cost:</span>
+                        <span className="fw-bold fs-6" style={{ backgroundColor: "#dcfce7", color: "#15803d", padding: "5px 14px", borderRadius: "6px", border: "1px solid #bbf7d0" }}>
+                          {totalCostSum.toLocaleString()} QR
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
             </Paper>
           </div>
         </div>
